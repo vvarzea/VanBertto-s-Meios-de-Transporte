@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>VanBerto's — Meios de Transporte</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100vh;overscroll-behavior:none;user-select:none;-webkit-user-select:none;}
+body{
+  font-family:'Nunito',sans-serif;
+  background:linear-gradient(160deg,#e0f2fe 0%,#f0fdf4 40%,#fef9c3 70%,#fce7f3 100%);
+  min-height:100vh;overflow-x:hidden;touch-action:pan-y;
+}
+
+.floater{position:fixed;font-size:2.4rem;opacity:.35;pointer-events:none;animation:floatAcross linear infinite;z-index:0;}
+@keyframes floatAcross{from{transform:translateX(-180px)}to{transform:translateX(calc(100vw + 180px))}}
+
+/* ── HEADER ── */
+header{
+  background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:3px solid rgba(255,255,255,.95);padding:.6rem 1rem .5rem;text-align:center;
+  position:sticky;top:0;z-index:200;box-shadow:0 2px 16px rgba(0,0,0,.07);
+}
+header h1{font-family:'Fredoka One',cursive;font-size:clamp(1.2rem,4vw,1.9rem);color:#2A2A40;display:flex;align-items:center;justify-content:center;gap:.35rem;}
+header p{font-size:clamp(.75rem,2vw,.95rem);color:#555;font-weight:800;margin-top:.1rem;}
+.hd-robot{height:clamp(28px,4.5vw,40px);width:auto;filter:drop-shadow(0 0 6px #7dd3fc);animation:vbFloat 3s ease-in-out infinite;}
+@keyframes vbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+.score-bar{
+  display:flex;justify-content:center;align-items:center;gap:1.4rem;
+  background:rgba(255,255,255,.7);border-radius:50px;padding:.4rem 1.5rem;
+  margin:.5rem auto 0;width:fit-content;
+  font-family:'Fredoka One',cursive;font-size:1rem;color:#444;
+  border:2px solid rgba(255,255,255,.9);
+}
+.score-num{font-size:1.2rem;color:#0ABFA0;}
+.score-err{color:#FF6B6B;}
+
+/* ── MAIN ── */
+main{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:.8rem .5rem 7rem;position:relative;z-index:1;}
+
+/* ── ZONES GRID ── */
+.zones-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem;width:100%;max-width:780px;}
+
+/* ── ZONE ── */
+.transport-zone{
+  border-radius:22px;border:3px solid;padding:.6rem .6rem .7rem;
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  min-height:200px;transition:box-shadow .25s,transform .2s;
+}
+.tz-terra {background:linear-gradient(160deg,#fef9c3,#fde68a);border-color:#f59e0b;}
+.tz-mar   {background:linear-gradient(160deg,#e0f2fe,#bae6fd);border-color:#0ea5e9;}
+.tz-ar    {background:linear-gradient(160deg,#f0f9ff,#e0f2fe);border-color:#7dd3fc;}
+
+.transport-zone.drag-over{transform:scale(1.03);box-shadow:0 0 0 4px rgba(255,200,0,.7),0 8px 28px rgba(0,0,0,.15);}
+.transport-zone.correct-flash{animation:correctFlash .5s ease;}
+.transport-zone.wrong-flash  {animation:wrongFlash   .5s ease;}
+@keyframes correctFlash{0%,100%{filter:none}45%{filter:brightness(1.3) saturate(1.5)}}
+@keyframes wrongFlash  {0%,100%{filter:none}45%{filter:hue-rotate(170deg) brightness(.9)}}
+
+.tz-header{display:flex;align-items:center;gap:.4rem;width:100%;}
+.tz-icon {font-size:1.8rem;}
+.tz-title{font-family:'Fredoka One',cursive;font-size:clamp(.9rem,2.8vw,1.15rem);}
+.tz-terra .tz-title{color:#92400e;}
+.tz-mar   .tz-title{color:#0369a1;}
+.tz-ar    .tz-title{color:#075985;}
+.tz-count{margin-left:auto;font-size:.78rem;font-weight:900;opacity:.6;}
+
+.tz-cards{
+  display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;
+  width:100%;min-height:75px;padding:.25rem;
+  border-radius:12px;border:2px dashed rgba(0,0,0,.12);
+  background:rgba(255,255,255,.38);transition:background .2s;
+}
+.transport-zone.drag-over .tz-cards{background:rgba(255,255,255,.68);}
+
+/* ── PLACED CARD ── */
+.placed-card{
+  background:white;border:2.5px solid #0f172a;border-radius:12px;
+  padding:.3rem .45rem;display:flex;flex-direction:column;align-items:center;gap:.1rem;
+  box-shadow:3px 3px 0 #0f172a;font-size:.72rem;font-weight:900;color:#1e293b;
+  min-width:58px;text-align:center;animation:cardPop .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes cardPop{from{transform:scale(0) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+.placed-card .pc-icon{font-size:clamp(1.6rem,4.5vw,2.2rem);line-height:1;}
+
+/* ── BANK ── */
+.bank-wrap{width:100%;max-width:780px;}
+.bank-label{text-align:center;font-size:.8rem;font-weight:900;color:#666;letter-spacing:.3px;margin-bottom:.4rem;}
+.bank{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;
+  padding:.75rem .5rem;
+  background:rgba(255,255,255,.55);border-radius:20px;
+  border:2px solid rgba(255,255,255,.85);backdrop-filter:blur(8px);
+  min-height:68px;
+}
+
+/* ── DRAGGABLE CARD ── */
+.card{
+  background:white;border:3px solid #0f172a;border-radius:16px;
+  padding:.6rem .65rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;
+  cursor:grab;box-shadow:4px 4px 0 #0f172a;
+  transition:transform .15s,opacity .2s;
+  min-width:75px;touch-action:none;
+}
+.card:active{cursor:grabbing;}
+.card.ghost{
+  position:fixed;pointer-events:none;z-index:500;
+  transform:rotate(5deg) scale(1.1);box-shadow:6px 8px 0 #0f172a;opacity:.93;
+}
+.card.wrong-shake{animation:wrongShake .5s ease;}
+@keyframes wrongShake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
+.card-icon{font-size:2rem;line-height:1;pointer-events:none;}
+.card-name{font-size:clamp(.78rem,2.3vw,.95rem);font-weight:900;text-align:center;color:#1e293b;pointer-events:none;line-height:1.2;}
+
+/* ── ROBOT ── */
+.robot-wrap{position:fixed;bottom:1rem;right:.8rem;z-index:300;display:flex;flex-direction:column;align-items:center;gap:0;}
+.bubble{
+  --bc:#dcebff;background:linear-gradient(135deg,var(--bc),#fff);
+  border:3px solid #0f172a;outline:2px solid #1e293b;outline-offset:-4px;
+  border-radius:20px;padding:9px 11px 7px;box-shadow:4px 4px 0 #0f172a;
+  font-family:"Comic Sans MS","Trebuchet MS",sans-serif;
+  font-size:clamp(.72rem,2vw,.9rem);font-weight:bold;color:#0f172a;
+  max-width:170px;min-width:120px;text-align:center;pointer-events:none;
+  position:relative;opacity:0;transform:translateY(8px) scale(.88);
+  transition:opacity .38s,transform .38s cubic-bezier(.34,1.56,.64,1);
+  margin-bottom:6px;
+}
+.bubble::after{content:"";position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:16px solid #0f172a;}
+.bubble::before{content:"";position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--bc);z-index:1;}
+.bubble.show{opacity:1;transform:translateY(0) scale(1);}
+#robot-svg{width:clamp(65px,11vw,100px);cursor:pointer;flex-shrink:0;animation:vbFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 10px #7dd3fc);}
+#robot-svg.bounce{animation:robotPop .65s cubic-bezier(.34,1.56,.64,1),vbFloat 3s ease-in-out .65s infinite;}
+.vb-eyelid{transform-origin:40px 23px;animation:vbBlink 5s ease-in-out infinite;}
+#vb-arm{transform-origin:65px 37px;animation:waveVB 1.5s ease-in-out infinite;}
+@keyframes vbBlink{0%,90%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+@keyframes waveVB{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-18deg)}}
+@keyframes robotPop{0%,100%{transform:translateY(0)}30%{transform:translateY(-18px) rotate(-6deg)}70%{transform:translateY(-8px) rotate(5deg)}}
+
+/* ── CONFETTI ── */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:900;}
+
+/* ── WIN OVERLAY ── */
+#win-overlay{display:none;position:fixed;inset:0;background:rgba(10,10,30,.75);z-index:800;justify-content:center;align-items:center;}
+#win-overlay.show{display:flex;}
+.win-card{background:white;border-radius:28px;padding:2rem 1.5rem;text-align:center;max-width:420px;width:94%;animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both;box-shadow:0 24px 80px rgba(0,0,0,.3);}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.win-stars{font-size:2.6rem;letter-spacing:.4rem;margin-bottom:.3rem;}
+.win-title{font-family:'Fredoka One',cursive;font-size:2.2rem;color:#F4A020;margin:.2rem 0;}
+.win-sub{font-size:.92rem;font-weight:800;color:#555;margin-bottom:.8rem;}
+.win-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin:1rem 0;}
+.win-pill{border-radius:14px;padding:.5rem .7rem;font-family:'Fredoka One',cursive;font-size:.9rem;}
+.win-pill.tz-terra{background:#fef9c3;color:#92400e;}
+.win-pill.tz-mar  {background:#e0f2fe;color:#0369a1;}
+.win-pill.tz-ar   {background:#f0f9ff;color:#075985;}
+.btn-replay{margin-top:.6rem;background:linear-gradient(135deg,#f59e0b,#0ea5e9);color:white;border:none;border-radius:50px;padding:.85rem 2.4rem;font-family:'Fredoka One',cursive;font-size:1.15rem;cursor:pointer;box-shadow:0 6px 22px rgba(14,165,233,.35);transition:transform .2s;}
+.btn-replay:hover{transform:translateY(-3px);}
+
+.signature{width:100%;text-align:center;font-size:.7rem;color:#bbb;font-weight:700;padding-top:.2rem;letter-spacing:.5px;}
+
+/* ── PROGRESS BAR ── */
+.tz-progress{width:100%;height:7px;background:rgba(0,0,0,.1);border-radius:50px;overflow:hidden;margin-top:.1rem;}
+.tz-progress-fill{height:100%;width:0%;border-radius:50px;transition:width .5s cubic-bezier(.34,1.56,.64,1);}
+.tz-terra .tz-progress-fill{background:linear-gradient(90deg,#f59e0b,#fcd34d);}
+.tz-mar   .tz-progress-fill{background:linear-gradient(90deg,#0ea5e9,#7dd3fc);}
+.tz-ar    .tz-progress-fill{background:linear-gradient(90deg,#38bdf8,#bae6fd);}
+
+@media(max-width:480px){
+  .zones-grid{gap:.45rem;}
+  .transport-zone{padding:.45rem .4rem .5rem;min-height:160px;}
+  .card{min-width:65px;padding:.5rem .4rem;}
+  .card-icon{font-size:1.75rem;}
+  .card-name{font-size:.72rem;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+<div class="floater" style="top:5%;animation-duration:30s;animation-delay:-4s">🚗</div>
+<div class="floater" style="top:18%;font-size:2rem;animation-duration:50s;animation-delay:-20s">✈️</div>
+<div class="floater" style="top:4%;font-size:3rem;animation-duration:58s;animation-delay:-33s">⛵</div>
+<div class="floater" style="top:30%;font-size:2rem;animation-duration:42s;animation-delay:-12s">🚂</div>
+
+<header>
+  <h1>
+    <svg class="hd-robot" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e5f2ff"/><stop offset="100%" stop-color="#bfdbfe"/></linearGradient>
+        <linearGradient id="hvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+      </defs>
+      <circle cx="40" cy="40" r="34" fill="rgba(147,197,253,0.28)"/>
+      <rect x="18" y="30" width="44" height="32" rx="14" fill="url(#hbg)"/>
+      <circle cx="40" cy="46" r="7" fill="#9ca3af"/>
+      <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#hbg)"/>
+      <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#hvg)"/>
+      <circle cx="33" cy="23" r="2.5" fill="#0f172a"/><circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+      <circle cx="34.2" cy="21.5" r="1" fill="white" opacity="0.8"/><circle cx="48.2" cy="21.5" r="1" fill="white" opacity="0.8"/>
+      <line x1="40" y1="10" x2="40" y2="4" stroke="#38bdf8" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#38bdf8"/>
+      <rect x="12" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/><rect x="62" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/>
+      <rect x="22" y="58" width="12" height="8" rx="3" fill="#1f2937"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#1f2937"/>
+    </svg>
+    VanBerto's — Meios de Transporte
+  </h1>
+  <p>Arrasta cada transporte para o lugar certo! 🚦</p>
+  <div class="score-bar">
+    <span>✅ <span class="score-num" id="score-ok">0</span>/<span id="score-total">15</span></span>
+    <span>❌ <span class="score-num score-err" id="score-err">0</span></span>
+  </div>
+</header>
+
+<main>
+  <div class="zones-grid">
+
+    <div class="transport-zone tz-terra" id="zone-terra" data-zone="terra">
+      <div class="tz-header">
+        <span class="tz-icon">🛣️</span>
+        <span class="tz-title">Terra</span>
+        <span class="tz-count" id="cnt-terra">0/5</span>
+      </div>
+      <div class="tz-progress"><div class="tz-progress-fill" id="prog-terra"></div></div>
+      <div class="tz-cards" id="cards-terra"></div>
+    </div>
+
+    <div class="transport-zone tz-mar" id="zone-mar" data-zone="mar">
+      <div class="tz-header">
+        <span class="tz-icon">💧</span>
+        <span class="tz-title">Água</span>
+        <span class="tz-count" id="cnt-mar">0/5</span>
+      </div>
+      <div class="tz-progress"><div class="tz-progress-fill" id="prog-mar"></div></div>
+      <div class="tz-cards" id="cards-mar"></div>
+    </div>
+
+    <div class="transport-zone tz-ar" id="zone-ar" data-zone="ar">
+      <div class="tz-header">
+        <span class="tz-icon">☁️</span>
+        <span class="tz-title">Ar</span>
+        <span class="tz-count" id="cnt-ar">0/5</span>
+      </div>
+      <div class="tz-progress"><div class="tz-progress-fill" id="prog-ar"></div></div>
+      <div class="tz-cards" id="cards-ar"></div>
+    </div>
+
+  </div>
+
+  <div class="bank-wrap">
+    <div class="bank-label">Arrasta cada transporte para o lugar certo ↑</div>
+    <div class="bank" id="bank"></div>
+  </div>
+
+  <p class="signature">© Professora Vanda Várzea</p>
+</main>
+
+<!-- Robot -->
+<div class="robot-wrap">
+  <div class="bubble" id="bubble">Olá! 😊</div>
+  <svg id="robot-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e5f2ff"/><stop offset="100%" stop-color="#bfdbfe"/></linearGradient>
+      <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+    </defs>
+    <circle cx="40" cy="40" r="34" fill="rgba(147,197,253,0.35)"/>
+    <rect x="18" y="30" width="44" height="32" rx="14" fill="url(#bodyGrad)"/>
+    <circle cx="40" cy="46" r="7" fill="#9ca3af"/>
+    <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#bodyGrad)"/>
+    <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#visorGrad)"/>
+    <rect class="vb-eyelid" x="26" y="15" width="28" height="16" rx="8" fill="#e5f2ff" opacity="0.9"/>
+    <circle cx="33" cy="23" r="2.5" fill="#0f172a"/><circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+    <circle cx="34.2" cy="21.5" r="1" fill="white" opacity="0.8"/><circle cx="48.2" cy="21.5" r="1" fill="white" opacity="0.8"/>
+    <line x1="40" y1="10" x2="40" y2="4" stroke="#38bdf8" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#38bdf8"/>
+    <rect x="12" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/>
+    <rect id="vb-arm" x="62" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/>
+    <rect x="22" y="58" width="12" height="8" rx="3" fill="#1f2937"/><rect x="46" y="58" width="12" height="8" rx="3" fill="#1f2937"/>
+  </svg>
+</div>
+
+<!-- Win -->
+<div id="win-overlay">
+  <div class="win-card">
+    <div class="win-stars" id="win-stars">⭐⭐⭐</div>
+    <div class="win-title">Parabéns! 🎉</div>
+    <div class="win-sub" id="win-sub">Conheces muito bem os meios de transporte!</div>
+    <div class="win-grid" id="win-grid"></div>
+    <button class="btn-replay" id="btn-replay">Jogar outra vez! 🔄</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const ALL_CARDS = [
+  {id:'carro',      zone:'terra', icon:'🚗',  name:'Carro',       frase:'O carro anda na terra!'},
+  {id:'autocarro',  zone:'terra', icon:'🚌',  name:'Autocarro',   frase:'O autocarro anda na terra!'},
+  {id:'comboio',    zone:'terra', icon:'🚂',  name:'Comboio',     frase:'O comboio anda na terra!'},
+  {id:'bicicleta',  zone:'terra', icon:'🚲',  name:'Bicicleta',   frase:'A bicicleta anda na terra!'},
+  {id:'mota',       zone:'terra', icon:'🏍️',  name:'Mota',        frase:'A mota anda na terra!'},
+  {id:'barco',      zone:'mar',   icon:'⛵',  name:'Barco',       frase:'O barco anda na água!'},
+  {id:'navio',      zone:'mar',   icon:'🚢',  name:'Navio',       frase:'O navio anda na água!'},
+  {id:'lancha',     zone:'mar',   icon:'🛥️',  name:'Lancha',      frase:'A lancha anda na água!'},
+  {id:'canoa',      zone:'mar',   icon:'🛶',  name:'Canoa',       frase:'A canoa anda na água!'},
+  {id:'barcovapor',  zone:'mar',   icon:'🛳️',  name:'Barco a vapor', frase:'O barco a vapor anda na água!'},
+  {id:'aviao',      zone:'ar',    icon:'✈️',  name:'Avião',       frase:'O avião voa no ar!'},
+  {id:'helicoptero',zone:'ar',    icon:'🚁',  name:'Helicóptero', frase:'O helicóptero voa no ar!'},
+  {id:'avioneta',   zone:'ar',    icon:'🛩️',  name:'Avioneta',    frase:'A avioneta voa no ar!'},
+  {id:'balao',      zone:'ar',    icon:'🎈',  name:'Balão',       frase:'O balão voa no ar!'},
+  {id:'paraquedas', zone:'ar',    icon:'🪂',  name:'Paraquedas',  frase:'O paraquedas desce pelo ar!'},
+];
+
+const ZONE_NAMES = {terra:'Terra', mar:'Água', ar:'Ar'};
+const TOTAL = ALL_CARDS.length;
+const PER_ZONE = 5;
+
+const OK   = ['Muito bem! ⭐','Correto! 🎉','Fantástico! 🚀','Excelente! 💛','Boa! 🌟'];
+const ERR  = ['Tenta outro lugar! 💪','Esse não é o lugar certo! 🤔','Não desistas! 🤗','Força! 🌈','Quase! Tenta outra zona! 😊'];
+const IDLE = ['Terra, mar ou ar? 🤔','Por onde anda este? 😊','Consegues! 🌟','Vamos lá! 💪','Que transporte fixes! 🚗'];
+
+let scoreOk=0, scoreErr=0;
+const zoneCounts={terra:0,mar:0,ar:0};
+const cardErrors={};
+let bubT=null, idleT=null;
+
+/* ══ AUDIO ══ */
+let ACX=null;
+function ensureAudio(){if(!ACX)ACX=new(window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();}
+function tone(f,tp,t,d,v){try{const o=ACX.createOscillator(),g=ACX.createGain();o.connect(g);g.connect(ACX.destination);o.type=tp;o.frequency.value=f;g.gain.setValueAtTime(v,ACX.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ACX.currentTime+t+d);o.start(ACX.currentTime+t);o.stop(ACX.currentTime+t+d+.01);}catch(e){}}
+const sndOk =()=>{ensureAudio();[[523,.08],[659,.18],[784,.28]].forEach(([f,t])=>tone(f,'sine',t,.4,.28));};
+const sndErr=()=>{ensureAudio();tone(180,'sawtooth',0,.3,.18);};
+const sndWin=()=>{ensureAudio();[[523,.08],[659,.18],[784,.28],[1047,.4],[1318,.54]].forEach(([f,t])=>tone(f,'triangle',t,.5,.28));};
+
+/* ══ SPEECH ══ */
+let ptVoice=null;
+function loadVoice(){const vs=speechSynthesis.getVoices();ptVoice=vs.find(v=>v.lang==='pt-PT')||vs.find(v=>v.lang.startsWith('pt-PT'))||vs.find(v=>v.lang.startsWith('pt'))||null;}
+speechSynthesis.addEventListener('voiceschanged',loadVoice);
+loadVoice();
+function say(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='pt-PT';if(ptVoice)u.voice=ptVoice;u.rate=.88;u.pitch=1.1;speechSynthesis.speak(u);}catch(e){}}
+
+/* ══ BUBBLE ══ */
+function bub(msg,speak=true,type='normal'){
+  clearTimeout(bubT);
+  const el=document.getElementById('bubble'),rb=document.getElementById('robot-svg');
+  el.style.setProperty('--bc',{happy:'#dcfce7',sad:'#fee2e2',normal:'#dcebff'}[type]||'#dcebff');
+  el.textContent=msg;el.classList.add('show');
+  rb.classList.remove('bounce');void rb.offsetWidth;rb.classList.add('bounce');
+  if(speak){const c=msg.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27FF]/gu,'').trim();if(c)say(c);}
+  bubT=setTimeout(()=>el.classList.remove('show'),3800);
+}
+function sched(){clearTimeout(idleT);idleT=setTimeout(()=>{bub(IDLE[~~(Math.random()*IDLE.length)],false);sched();},10000);}
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
+
+/* ══ CONFETTI ══ */
+const CV=document.getElementById('confetti'),CTX=CV.getContext('2d');
+let pts=[],raf=null;
+const CLR=['#f59e0b','#0ea5e9','#38bdf8','#F472B6','#34D399','#FBBF24','#a78bfa'];
+function resize(){CV.width=innerWidth;CV.height=innerHeight;}
+window.addEventListener('resize',resize);resize();
+function burst(x,y,n=24){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=Math.random()*6+2;pts.push({x,y,vx:Math.cos(a)*s*1.4,vy:Math.sin(a)*s-4,w:Math.random()*9+4,h:Math.random()*6+3,color:CLR[~~(Math.random()*CLR.length)],rot:Math.random()*360,rv:(Math.random()-.5)*12,life:1});}if(!raf)drawC();}
+function fullBurst(){for(let i=0;i<8;i++)setTimeout(()=>burst(Math.random()*CV.width,Math.random()*CV.height*.4,36),i*150);}
+function drawC(){CTX.clearRect(0,0,CV.width,CV.height);pts=pts.filter(p=>p.life>.01);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.rot+=p.rv;p.life-=.016;CTX.save();CTX.translate(p.x,p.y);CTX.rotate(p.rot*Math.PI/180);CTX.globalAlpha=p.life;CTX.fillStyle=p.color;CTX.fillRect(-p.w/2,-p.h/2,p.w,p.h);CTX.restore();});raf=pts.length?requestAnimationFrame(drawC):null;}
+
+/* ══ DRAG & DROP ══ */
+let ghost=null,src=null,srcCard=null,ox=0,oy=0;
+
+function mkCard(card){
+  const d=document.createElement('div');
+  d.className='card';d.dataset.id=card.id;d.dataset.zone=card.zone;
+  d.innerHTML=`<span class="card-icon">${card.icon}</span><div class="card-name">${card.name}</div>`;
+  d.addEventListener('mousedown',e=>{e.preventDefault();ensureAudio();say(card.name);startDrag(d,e.clientX,e.clientY,card);document.addEventListener('mousemove',onMM);document.addEventListener('mouseup',onMU);},{passive:false});
+  d.addEventListener('touchstart',e=>{e.preventDefault();ensureAudio();say(card.name);startDrag(d,e.touches[0].clientX,e.touches[0].clientY,card);document.addEventListener('touchmove',onTM,{passive:false});document.addEventListener('touchend',onTE,{passive:false});},{passive:false});
+  return d;
+}
+
+function startDrag(el,cx,cy,card){
+  src=el;srcCard=card;
+  const r=el.getBoundingClientRect();ox=cx-r.left;oy=cy-r.top;
+  ghost=el.cloneNode(true);ghost.classList.add('ghost');ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+  document.body.appendChild(ghost);el.style.opacity='.2';moveG(cx,cy);sched();
+}
+function moveG(cx,cy){
+  if(!ghost)return;
+  ghost.style.left=(cx-ox)+'px';ghost.style.top=(cy-oy)+'px';
+  document.querySelectorAll('.transport-zone').forEach(z=>{const r=z.getBoundingClientRect();z.classList.toggle('drag-over',cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom);});
+}
+function onMM(e){moveG(e.clientX,e.clientY);}
+function onTM(e){e.preventDefault();moveG(e.touches[0].clientX,e.touches[0].clientY);}
+function onMU(e){dropG(e.clientX,e.clientY);document.removeEventListener('mousemove',onMM);document.removeEventListener('mouseup',onMU);}
+function onTE(e){const t=e.changedTouches[0];dropG(t.clientX,t.clientY);document.removeEventListener('touchmove',onTM);document.removeEventListener('touchend',onTE);}
+
+function dropG(cx,cy){
+  if(!ghost||!src)return;
+  ghost.remove();ghost=null;
+  document.querySelectorAll('.transport-zone').forEach(z=>z.classList.remove('drag-over'));
+
+  let targetZone=null;
+  document.querySelectorAll('.transport-zone').forEach(z=>{const r=z.getBoundingClientRect();if(cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom)targetZone=z;});
+
+  if(targetZone){
+    const dropped=targetZone.dataset.zone;
+    const correct=srcCard.zone;
+    if(dropped===correct){
+      src.remove();
+      scoreOk++;
+      zoneCounts[correct]++;
+      document.getElementById('score-ok').textContent=scoreOk;
+      document.getElementById(`cnt-${correct}`).textContent=`${zoneCounts[correct]}/${PER_ZONE}`;
+      const progFill=document.getElementById(`prog-${correct}`);
+      if(progFill)progFill.style.width=(zoneCounts[correct]/PER_ZONE*100)+'%';
+      const pc=document.createElement('div');
+      pc.className='placed-card';
+      pc.innerHTML=`<span class="pc-icon">${srcCard.icon}</span><span>${srcCard.name}</span>`;
+      document.getElementById(`cards-${correct}`).appendChild(pc);
+      const zr=targetZone.getBoundingClientRect();
+      burst(zr.left+zr.width/2,zr.top+zr.height/2,20);
+      targetZone.classList.add('correct-flash');
+      setTimeout(()=>targetZone.classList.remove('correct-flash'),600);
+      sndOk();vib([60,40,60]);
+      bub(OK[~~(Math.random()*OK.length)],false,'happy');
+      say(`Muito bem! ${srcCard.frase}`);
+      if(scoreOk===TOTAL)setTimeout(winGame,700);
+    } else {
+      src.style.opacity='1';
+      src.classList.remove('wrong-shake');void src.offsetWidth;src.classList.add('wrong-shake');
+      src.style.background='#fee2e2';src.style.borderColor='#ef4444';
+      setTimeout(()=>{src.classList.remove('wrong-shake');src.style.background='';src.style.borderColor='';},700);
+      scoreErr++;
+      document.getElementById('score-err').textContent=scoreErr;
+      targetZone.classList.add('wrong-flash');
+      setTimeout(()=>targetZone.classList.remove('wrong-flash'),600);
+      sndErr();vib([120]);
+      cardErrors[srcCard.id]=(cardErrors[srcCard.id]||0)+1;
+      if(cardErrors[srcCard.id]>=2){
+        const hintZone=document.getElementById('zone-'+srcCard.zone);
+        if(hintZone){
+          hintZone.style.transition='box-shadow .3s';
+          hintZone.style.boxShadow='0 0 0 5px gold, 0 0 20px rgba(255,200,0,.7)';
+          setTimeout(()=>{hintZone.style.boxShadow='';},1800);
+        }
+        bub(`Olha para a zona "${ZONE_NAMES[srcCard.zone]}"! 👀`,true,'normal');
+      } else {
+        bub(ERR[~~(Math.random()*ERR.length)],true,'sad');
+      }
+    }
+  } else {
+    if(src)src.style.opacity='1';
+  }
+  src=null;srcCard=null;
+}
+
+/* ══ WIN ══ */
+function starsStr(n){return'⭐'.repeat(n)+'☆'.repeat(3-n);}
+function winGame(){
+  sndWin();vib([100,60,100,60,220]);fullBurst();
+  const stars=scoreErr===0?3:scoreErr<=5?2:1;
+  document.getElementById('win-stars').textContent=starsStr(stars);
+  document.getElementById('win-sub').textContent=stars===3?'Perfeito! Nenhum erro! 🏆':stars===2?'Muito bem! Quase perfeito! 🌟':'Boa tentativa! Pratica mais! 💪';
+  const g=document.getElementById('win-grid');g.innerHTML='';
+  [{z:'terra',i:'🛣️'},{z:'mar',i:'💧'},{z:'ar',i:'☁️'}].forEach(({z,i})=>{
+    const d=document.createElement('div');d.className=`win-pill tz-${z}`;d.textContent=`${i} ${ZONE_NAMES[z]} ✓`;g.appendChild(d);
+  });
+  document.getElementById('win-overlay').classList.add('show');
+  say('Parabéns! Conheces muito bem os meios de transporte! És incrível!');
+}
+
+function shuffle(arr){return[...arr].sort(()=>Math.random()-.5);}
+
+function init(){
+  scoreOk=0;scoreErr=0;
+  Object.keys(zoneCounts).forEach(k=>zoneCounts[k]=0);
+  Object.keys(cardErrors).forEach(k=>delete cardErrors[k]);
+  document.getElementById('score-ok').textContent='0';
+  document.getElementById('score-err').textContent='0';
+  const st=document.getElementById('score-total');if(st)st.textContent=TOTAL;
+  ['terra','mar','ar'].forEach(z=>{
+    document.getElementById(`cards-${z}`).innerHTML='';
+    document.getElementById(`cnt-${z}`).textContent=`0/${PER_ZONE}`;
+    const pf=document.getElementById(`prog-${z}`);if(pf)pf.style.width='0%';
+  });
+  document.getElementById('win-overlay').classList.remove('show');
+  pts=[];CTX.clearRect(0,0,CV.width,CV.height);
+  const bank=document.getElementById('bank');
+  bank.querySelectorAll('.card').forEach(c=>c.remove());
+  shuffle(ALL_CARDS).forEach(card=>bank.appendChild(mkCard(card)));
+}
+
+document.getElementById('btn-replay').addEventListener('click',()=>{init();bub('Vamos jogar outra vez! 🎮',true,'happy');});
+document.getElementById('robot-svg').addEventListener('click',()=>{ensureAudio();bub(IDLE[~~(Math.random()*IDLE.length)],true);});
+
+window.addEventListener('load',()=>{
+  init();
+  setTimeout(()=>bub('Olá! Terra, água ou ar? 🚗⛵✈️',true,'happy'),600);
+  sched();
+});
+</script>
+</body>
+</html>
